@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="amber">
+<head>
+<meta charset="utf-8">
+<title>Crew Rest Scheduler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Offline heavy-crew rest break scheduler (UTC, 24-hour).">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crew Rest">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="app">
+
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">CREW REST <span class="brand-sub">UTC · 24H</span></div>
+      <div class="themes" role="group" aria-label="Night-vision theme">
+        <button type="button" class="theme-btn" data-theme="amber" aria-pressed="true">Amber</button>
+        <button type="button" class="theme-btn" data-theme="red" aria-pressed="false">Red</button>
+        <button type="button" class="theme-btn" data-theme="day" aria-pressed="false">Day</button>
+      </div>
+    </div>
+    <div class="clock-wrap">
+      <div id="clock" class="clock num" aria-label="Current UTC time">--:--:--Z</div>
+    </div>
+  </header>
+
+  <section id="banner" class="card banner" data-state="invalid" aria-live="off">
+    <div id="bannerKicker" class="kicker">LIVE</div>
+    <div id="bannerTitle" class="banner-title">—</div>
+    <div class="banner-row"><span id="bannerCount" class="banner-count num">--:--:--</span><span id="bannerUnit" class="banner-unit"></span></div>
+    <div class="bar" id="bannerBarWrap"><div id="bannerBar" class="bar-fill"></div></div>
+    <div id="bannerNext" class="banner-next"></div>
+  </section>
+
+  <section class="card controls" aria-label="Settings">
+    <div class="label">Crew</div>
+    <div class="modes" role="group" aria-label="Crew mode">
+      <button type="button" class="mode-btn" data-mode="p3" aria-pressed="true"><span class="m1">3 PILOT</span><span class="m2">STANDARD</span></button>
+      <button type="button" class="mode-btn" data-mode="p4" aria-pressed="false"><span class="m1">4 PILOT</span><span class="m2">STANDARD</span></button>
+      <button type="button" class="mode-btn" data-mode="split" aria-pressed="false"><span class="m1">4 PILOT</span><span class="m2">SPLIT</span></button>
+    </div>
+
+    <div class="label">Rest window <span class="hint">UTC · HH:MM</span></div>
+    <div class="times">
+      <div class="field">
+        <label for="startInput">Rest Start</label>
+        <div class="field-row">
+          <input id="startInput" class="time-input num" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="HH:MMZ" aria-describedby="windowInfo">
+          <button type="button" id="nowBtn" class="btn now-btn">Now</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="endInput">Rest End</label>
+        <div class="field-row">
+          <input id="endInput" class="time-input num" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="HH:MMZ" aria-describedby="windowInfo">
+        </div>
+      </div>
+    </div>
+    <div id="windowInfo" class="window-info">
+      <span class="window-label">Window</span>
+      <span id="winDuration" class="window-dur num">—</span>
+      <span id="winBadge" class="badge" hidden>+1d</span>
+    </div>
+
+    <div class="label">Swap-out time <span class="hint">between breaks</span></div>
+    <div class="stepper">
+      <button type="button" id="bufferMinus" class="btn step-btn" aria-label="Decrease swap time">−</button>
+      <div id="bufferValue" class="step-value num">10m</div>
+      <button type="button" id="bufferPlus" class="btn step-btn" aria-label="Increase swap time">+</button>
+    </div>
+    <input id="bufferRange" class="range" type="range" min="0" max="10" step="1" value="10" aria-label="Swap-out minutes">
+
+    <div id="splitControls" hidden>
+      <div class="label">Short break <span class="hint">1:30 – 3:00 · 5-min steps</span></div>
+      <div class="presets" role="group" aria-label="Short break presets">
+        <button type="button" class="btn pill" data-min="90">1:30</button>
+        <button type="button" class="btn pill" data-min="120">2:00</button>
+        <button type="button" class="btn pill" data-min="150">2:30</button>
+        <button type="button" class="btn pill" data-min="180">3:00</button>
+      </div>
+      <div class="stepper">
+        <button type="button" id="shortMinus" class="btn step-btn wide" aria-label="Short break minus 5 minutes">−5m</button>
+        <div id="shortValue" class="step-value num">2h 00m</div>
+        <button type="button" id="shortPlus" class="btn step-btn wide" aria-label="Short break plus 5 minutes">+5m</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="messages" class="messages" aria-live="polite"></div>
+
+  <section aria-label="Rest schedule">
+    <div class="section-title"><span id="scheduleTitle">Schedule</span><span id="scheduleMeta" class="hint num"></span></div>
+    <div id="schedule" class="schedule"></div>
+  </section>
+
+  <section id="summary" class="card summary" aria-label="Rest per pilot" hidden>
+    <div class="label">Rest per pilot</div>
+    <div id="summaryRows" class="summary-rows"></div>
+  </section>
+
+  <footer class="foot">
+    <span id="offlineStatus" class="offline">Checking offline cache…</span>
+    <span class="foot-sep">·</span>
+    <span>Crew Rest Scheduler v1.0</span>
+  </footer>
+</main>
+</body>
+</html>
